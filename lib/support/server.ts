@@ -29,6 +29,23 @@ type ProblemDetail = {
   errorCode?: string;
 };
 
+type ApiPageMeta = {
+  total?: number;
+  page?: number;
+  limit?: number;
+  totalPages?: number;
+};
+
+/** Backend list endpoints return { data: T[], meta: {...} } instead of { items, ... }. */
+function isDataMetaPage<T>(value: unknown): value is { data: T[]; meta?: ApiPageMeta } {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'data' in value &&
+    Array.isArray((value as { data?: unknown }).data)
+  );
+}
+
 export type SupportServerSession = {
   token: string;
   tenantId: string;
@@ -140,10 +157,19 @@ async function supportFetch<T>(path: string, session: SupportServerSession): Pro
 
 export async function getMemberTickets(page: number): Promise<PaginatedSupportTickets> {
   const session = await getSupportServerSession();
-  const data = await supportFetch<PaginatedSupportTickets | SupportTicket[]>(
-    `/support/tickets?page=${page}&limit=10`,
-    session,
-  );
+  const data = await supportFetch<
+    PaginatedSupportTickets | SupportTicket[] | { data: SupportTicket[]; meta?: ApiPageMeta }
+  >(`/support/tickets?page=${page}&limit=10`, session);
+
+  if (isDataMetaPage<SupportTicket>(data)) {
+    return {
+      items: data.data,
+      page: data.meta?.page ?? page,
+      limit: data.meta?.limit ?? 10,
+      total: data.meta?.total ?? data.data.length,
+      pages: data.meta?.totalPages ?? 1,
+    };
+  }
 
   if (Array.isArray(data)) {
     return {
@@ -186,10 +212,21 @@ export async function getAdminTickets(
   if (priority) params.append('priority', priority);
   if (category) params.append('category', category);
 
-  const data = await supportFetch<PaginatedAdminSupportTickets | RawAdminSupportTicket[]>(
-    `/support/tickets?${params.toString()}`,
-    session,
-  );
+  const data = await supportFetch<
+    | PaginatedAdminSupportTickets
+    | RawAdminSupportTicket[]
+    | { data: RawAdminSupportTicket[]; meta?: ApiPageMeta }
+  >(`/support/tickets?${params.toString()}`, session);
+
+  if (isDataMetaPage<RawAdminSupportTicket>(data)) {
+    return {
+      items: data.data.map(normalizeAdminTicket),
+      page: data.meta?.page ?? page,
+      limit: data.meta?.limit ?? 10,
+      total: data.meta?.total ?? data.data.length,
+      pages: data.meta?.totalPages ?? 1,
+    };
+  }
 
   const normalized = normalizeAdminTickets(data);
 

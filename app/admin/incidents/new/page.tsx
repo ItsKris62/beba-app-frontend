@@ -37,7 +37,7 @@ const formSchema = z.object({
     message: 'Description must be at least 10 characters.',
   }),
   severity: z.enum(['MINOR', 'MAJOR', 'CRITICAL'], {
-    required_error: 'Please select a severity level.',
+    message: 'Please select a severity level.',
   }),
   affectedService: z.string().min(2, {
     message: 'Please specify the affected service.',

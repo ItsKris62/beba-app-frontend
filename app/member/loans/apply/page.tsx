@@ -126,11 +126,11 @@ function ProductStep({
 function buildTermsSchema(product: LoanProduct, productLoanLimit: number) {
   return z.object({
     principalAmount: z.coerce
-      .number({ invalid_type_error: "Enter an amount" })
+      .number({ message: "Enter an amount" })
       .min(Number(product.minAmount), `Minimum amount is ${formatCurrency(Number(product.minAmount))}`)
       .max(productLoanLimit, `Maximum amount is ${formatCurrency(productLoanLimit)} based on your savings`),
     tenureMonths: z.coerce
-      .number({ invalid_type_error: "Enter a tenure" })
+      .number({ message: "Enter a tenure" })
       .min(1, "Tenure must be at least 1 month")
       .max(product.maxTenureMonths, `Maximum tenure is ${product.maxTenureMonths} months`),
     purpose: z.string().max(500, "Keep the purpose under 500 characters").optional(),

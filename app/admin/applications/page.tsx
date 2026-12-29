@@ -47,7 +47,8 @@ const applicationSchema = z.object({
   documentUrl: z.string().url('Must be a valid URL').optional().or(z.literal('')),
 });
 
-type ApplicationFormData = z.infer<typeof applicationSchema>;
+type ApplicationFormInput = z.input<typeof applicationSchema>;
+type ApplicationFormData = z.output<typeof applicationSchema>;
 
 // ─── Status Badge ─────────────────────────────────────────────────────────────
 
@@ -364,7 +365,7 @@ export default function ApplicationsPage() {
     watch,
     reset,
     formState: { errors },
-  } = useForm<ApplicationFormData>({
+  } = useForm<ApplicationFormInput, unknown, ApplicationFormData>({
     resolver: zodResolver(applicationSchema),
     defaultValues: { position: 'MEMBER' },
   });

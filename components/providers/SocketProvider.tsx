@@ -61,8 +61,11 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     }
 
     const nextSocket = io(`${wsBaseUrl}/support_chat`, {
-      auth: { token },
+      // tenantId travels in auth because browsers can't send custom headers on a
+      // websocket-only handshake (extraHeaders only apply to polling transport).
+      auth: { token, tenantId },
       extraHeaders: { 'X-Tenant-ID': tenantId },
+      query: { tenantId },
       reconnection: true,
       reconnectionAttempts: Infinity,
       reconnectionDelay: 750,
